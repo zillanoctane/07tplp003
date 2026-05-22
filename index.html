@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Ujian Online Pemrograman Web</title>
+    <!-- Menggunakan Tailwind CSS untuk styling yang modern dan cepat -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-gray-100 font-sans antialiased text-gray-800">
+
+    <div class="max-w-4xl mx-auto my-10 p-6">
+        <!-- 1. FORM DATA DIRI -->
+        <div id="form-peserta" class="bg-white p-8 rounded-xl shadow-md space-y-6">
+            <div class="border-b pb-4">
+                <h2 class="text-2xl font-bold text-indigo-600">Ujian Online: Pemrograman WEB</h2>
+                <p class="text-gray-500 text-sm mt-1">Silakan isi data diri Anda dengan benar sebelum memulai ujian. Total 50 soal pilihan ganda.</p>
+            </div>
+            
+            <form id="biodata-form" onsubmit="mulaiUjian(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="nama" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Kelas</label>
+                    <input type="text" id="kelas" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="Contoh: IF-4A">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">NIM (Nomor Induk Mahasiswa)</label>
+                    <input type="text" id="nim" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-lg transition duration-200 cursor-pointer shadow">
+                    Mulai Ujian
+                </button>
+            </form>
+        </div>
+
+        <!-- 2. AREA KUIS / SOAL -->
+        <div id="area-ujian" class="hidden space-y-6">
+            <!-- Header Status -->
+            <div class="bg-white p-4 rounded-xl shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-l-4 border-indigo-600">
+                <div>
+                    <p class="text-sm text-gray-500">Peserta:</p>
+                    <p class="font-semibold text-gray-800"><span id="txt-nama"></span> (<span id="txt-nim"></span>) - <span id="txt-kelas"></span></p>
+                </div>
+                <div class="bg-amber-50 text-amber-700 px-4 py-2 rounded-lg font-mono font-bold border border-amber-200">
+                    Sisa Waktu: <span id="timer">60:00</span>
+                </div>
+            </div>
+
+            <!-- Kontainer Soal -->
+            <form id="quiz-form" onsubmit="selesaiUjian(event)">
+                <div id="kontainer-soal" class="space-y-6">
+                    <!-- Soal akan di-render di sini oleh JavaScript -->
+                </div>
+
+                <!-- Tombol Submit Akhir -->
+                <div class="mt-8 bg-white p-4 rounded-xl shadow-sm flex justify-end">
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8 py-3 rounded-lg transition duration-200 cursor-pointer shadow">
+                        Kumpulkan Jawaban
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 3. HALAMAN HASIL / SKOR -->
+        <div id="area-hasil" class="hidden bg-white p-8 rounded-xl shadow-md text-center space-y-6">
+            <div class="inline-flex p-4 bg-emerald-50 text-emerald-600 rounded-full">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-800">Ujian Selesai!</h2>
+            <p class="text-gray-600">Terima kasih telah menyelesaikan ujian pemrograman web.</p>
+            
+            <div class="max-w-md mx-auto bg-gray-50 p-6 rounded-xl border border-gray-200 text-left space-y-2">
+                <p><span class="font-medium text-gray-500">Nama:</span> <span id="res-nama" class="font-semibold text-gray-800"></span></p>
+                <p><span class="font-medium text-gray-500">NIM:</span> <span id="res-nim" class="font-semibold text-gray-800"></span></p>
+                <p><span class="font-medium text-gray-500">Kelas:</span> <span id="res-kelas" class="font-semibold text-gray-800"></span></p>
+                <div class="border-t pt-4 mt-2 flex justify-between items-center">
+                    <span class="text-xl font-bold text-gray-700">Skor Akhir:</span>
+                    <span id="res-skor" class="text-4xl font-extrabold text-indigo-600">0</span>
+                </div>
+                <p class="text-xs text-center text-gray-400 pt-2" id="res-detail"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGIKA JAVASCRIPT & DATA SOAL -->
+    <script>
+        // Bank Data 50 Soal Pemrograman Web (HTML, CSS, JS, PHP, MySQL, Laravel)
+        const daftarSoal = [
+            { q: "Apa kepanjangan dari HTML?", a: "Hyper Text Markup Language", b: "High Text Markup Language", c: "Hyper Tabular Markup Language", d: "Hyperlinks and Text Markup Language", correct: "a" },
+            { q: "Tag HTML manakah yang digunakan untuk membuat judul terbesar?", a: "&lt;heading&gt;", b: "&lt;h6&gt;", c: "&lt;head&gt;", d: "&lt;h1&gt;", correct: "d" },
+            { q: "Elemen HTML mana yang digunakan untuk menyisipkan baris baru (line break)?", a: "&lt;br&gt;", b: "&lt;lb&gt;", c: "&lt;break&gt;", d: "&lt;p&gt;", correct: "a" },
+            { q: "Atribut mana yang digunakan untuk menentukan URL halaman yang dituju pada sebuah link?", a: "src", b: "href", c: "link", d: "rel", correct: "b" },
+            { q: "Karakter apa yang digunakan untuk menunjukkan tag penutup pada HTML?", a: "*", b: "<", c: "/", d: "^", correct: "c" },
+            { q: "Apa kepanjangan dari CSS?", a: "Creative Style Sheets", b: "Cascading Style Sheets", c: "Computer Style Sheets", d: "Colorful Style Sheets", correct: "b" },
+            { q: "Di bagian dokumen HTML manakah kita harus merujuk ke file CSS eksternal?", a: "Di dalam bagian &lt;body&gt;", b: "Di bagian paling akhir dokumen", c: "Di dalam bagian &lt;head&gt;", d: "Di dalam elemen &lt;title&gt;", correct: "c" },
+            { q: "Atribut HTML mana yang digunakan untuk mendefinisikan inline styles?", a: "styles", b: "class", d: "font", c: "style", correct: "c" },
+            { q: "Sintaks CSS mana yang benar untuk mengubah warna latar belakang body?", a: "body {background-color: #fff;}", b: "body:color = #fff", c: "{body;background-color: #fff;}", d: "body:background-color: #fff", correct: "a" },
+            { q: "Bagaimana cara membuat teks menjadi tebal (bold) menggunakan CSS?", a: "font-weight: bold;", b: "style: bold;", c: "font: bold;", d: "text-weight: bold;", correct: "a" },
+            { q: "Di dalam tag HTML apa kode JavaScript harus dimasukkan?", a: "&lt;javascript&gt;", b: "&lt;js&gt;", c: "&lt;script&gt;", d: "&lt;scripting&gt;", correct: "c" },
+            { q: "Bagaimana cara menulis pernyataan 'Hello World' di kotak alert menggunakan JavaScript?", a: "msg('Hello World');", b: "alertBox('Hello World');", c: "msgBox('Hello World');", d: "alert('Hello World');", correct: "d" },
+            { q: "Bagaimana cara membuat fungsi di JavaScript?", a: "function:myFunction()", b: "function myFunction()", c: "create myFunction()", d: "def myFunction()", correct: "b" },
+            { q: "Bagaimana cara memanggil fungsi bernama 'myFunction'?", a: "call myFunction()", b: "myFunction()", c: "call function myFunction()", d: "execute myFunction()", correct: "b" },
+            { q: "Bagaimana cara menulis conditional statement IF di JavaScript?", a: "if i = 5 then", b: "if i == 5 then", c: "if (i == 5)", d: "if i = 5", correct: "c" },
+            { q: "Operator mana yang digunakan untuk memeriksa nilai dan tipe data sekaligus (strict equality) di JS?", a: "=", b: "==", c: "===", d: "equals", correct: "c" },
+            { q: "Apa kepanjangan dari PHP?", a: "Personal Hypertext Processor", b: "PHP: Hypertext Preprocessor", c: "Private Home Page", d: "Pretext Hypertext Processor", correct: "b" },
+            { q: "Setiap variabel di PHP selalu diawali dengan simbol apa?", a: "#", b: "@", c: "&", d: "$", correct: "d" },
+            { q: "Bagaimana cara mencetak teks di PHP?", a: "echo", b: "print()", c: "Semua benar", d: "document.write()", correct: "c" },
+            { q: "Karakter apa yang digunakan untuk mengakhiri setiap baris pernyataan di PHP?", a: "Titik (.)", b: "Titik koma (;)", c: "Koma (,)", d: "Kolon (:)", correct: "b" },
+            { q: "Method superglobal PHP mana yang digunakan untuk mengumpulkan data form dengan method='POST'?", a: "$_GET", b: "$_REQUEST", c: "$_POST", d: "$_ENV", correct: "c" },
+            { q: "Apa arti dari sintaks SQL 'SELECT * FROM users'?", a: "Menghapus semua data dari tabel users", b: "Mengambil seluruh kolom dan baris dari tabel users", c: "Membuat tabel baru bernama users", d: "Mengubah data pada tabel users", correct: "b" },
+            { q: "Klausa SQL mana yang digunakan untuk memfilter hasil pencarian data?", a: "WHERE", b: "GROUP BY", c: "ORDER BY", d: "HAVING", correct: "a" },
+            { q: "Fungsi bawaan PHP apa yang digunakan untuk menghubungkan kode ke database MySQL (ekstensi modern)?", a: "mysql_connect()", b: "mysqli_connect()", c: "connect_mysql()", d: "pdo_connect()", correct: "b" },
+            { q: "Apa fungsi utama dari framework web seperti Laravel?", a: "Mempercepat proses pengembangan web dengan struktur dan komponen siap pakai", b: "Membuat komputer menjadi lebih cepat saat coding", c: "Menggantikan peran web browser", d: "Mengubah file PHP menjadi HTML secara manual", correct: "a" },
+            { q: "Arsitektur desain apa yang diadopsi secara luas oleh Laravel?", a: "SOA (Service Oriented Architecture)", b: "MVP (Model View Presenter)", c: "MVC (Model View Controller)", d: "Monolithic Architecture", correct: "c" },
+            { q: "Tool CLI (Command Line Interface) bawaan Laravel dinamakan apa?", a: "Composer", b: "Artisan", c: "NPM", d: "Git", correct: "b" },
+            { q: "File konfigurasi utama untuk mengatur environment database di Laravel adalah...", a: "config.json", b: "setting.xml", c: ".env", d: "laravel.conf", correct: "c" },
+            { q: "Template engine bawaan Laravel disebut...", a: "Blade", b: "Twig", c: "Smarty", d: "EJS", correct: "a" },
+            { q: "Command Artisan apa yang digunakan untuk menjalankan server lokal Laravel?", a: "php artisan start", b: "php artisan run", c: "php artisan serve", d: "php artisan up", correct: "c" },
+            { q: "Dalam MVC, bagian mana yang bertugas menangani logika bisnis dan menjembatani model dengan view?", a: "Database", b: "Router", c: "Controller", d: "Migration", correct: "c" },
+            { q: "Untuk membuat file migrasi database baru di Laravel, perintah yang benar adalah...", a: "php artisan make:migration", b: "php artisan create:table", c: "php artisan migrate:generate", d: "php artisan new:migration", correct: "a" },
+            { q: "Manakah properti CSS yang digunakan untuk mengatur jarak di LUAR elemen (spasi antar elemen)?", a: "padding", b: "margin", c: "border", d: "spacing", correct: "b" },
+            { q: "Manakah properti CSS yang digunakan untuk mengatur jarak di DALAM elemen (antara konten dan border)?", a: "margin", b: "padding", c: "width", d: "content-align", correct: "b" },
+            { q: "Tag HTML yang tepat untuk membuat daftar list dengan nomor urut (1, 2, 3) adalah...", a: "&lt;ul&gt;", b: "&lt;list&gt;", c: "&lt;ol&gt;", d: "&lt;dl&gt;", correct: "c" },
+            { q: "Atribut HTML mana yang digunakan untuk mendefinisikan teks alternatif jika gambar gagal dimuat?", a: "title", b: "src", c: "alt", d: "desc", correct: "c" },
+            { q: "Di JavaScript, keyword apa yang digunakan untuk mendeklarasikan variabel yang nilainya tidak dapat diubah (konstan)?", a: "var", b: "let", c: "const", d: "static", correct: "c" },
+            { q: "Fungsi dari perintah 'JSON.stringify()' pada JavaScript adalah...", a: "Mengubah string JSON menjadi objek JavaScript", b: "Mengubah objek JavaScript menjadi string JSON", c: "Menghapus data JSON", d: "Mengunduh file JSON", correct: "b" },
+            { q: "Fungsi PHP untuk menghitung jumlah elemen atau item di dalam suatu Array adalah...", a: "count()", b: "len()", c: "sum()", d: "total()", correct: "a" },
+            { q: "Sintaks PHP untuk menyertakan file PHP lain ke dalam file saat ini, dan akan memicu fatal error jika file tidak ditemukan adalah...", a: "include", b: "require", c: "embed", d: "attach", correct: "b" },
+            { q: "Perintah SQL untuk menambahkan data baru ke dalam suatu tabel adalah...", a: "ADD ROW", b: "UPDATE", c: "INSERT INTO", d: "MAKE NEW", correct: "c" },
+            { q: "Perintah SQL untuk mengubah data yang sudah ada di tabel database adalah...", a: "CHANGE", b: "UPDATE", c: "MODIFY", d: "ALTER", correct: "b" },
+            { q: "Di Laravel, folder mana yang digunakan untuk menyimpan file aset publik seperti gambar, CSS, dan JS?", a: "app/", b: "resources/", c: "public/", d: "storage/", correct: "c" },
+            { q: "Di Laravel, rute web (routing) untuk halaman web biasa didaftarkan di dalam file...", a: "routes/api.php", b: "routes/web.php", c: "config/routes.php", d: "app/Http/routes.php", correct: "b" },
+            { q: "Fitur ORM (Object-Relational Mapping) bawaan Laravel dinamakan...", a: "Eloquent", b: "Doctrine", c: "Query Builder", d: "Hibernate", correct: "a" },
+            { q: "Fungsi penulisan tag '{{ $nama }}' di dalam file template Blade Laravel setara dengan kode PHP asli...", a: "&lt;?php echo $nama; ?&gt;", b: "&lt;?php var_dump($nama); ?&gt;", c: "&lt;?php return $nama; ?&gt;", d: "&lt;?php include($nama); ?&gt;", correct: "a" },
+            { q: "Status kode HTTP '404 Not Found' berarti...", a: "Server mengalami error internal", b: "Halaman atau resource yang diminta tidak ditemukan", c: "Akses ditolak (Unauthorized)", d: "Permintaan berhasil diselesaikan", correct: "b" },
+            { q: "Status kode HTTP yang menandakan bahwa request berhasil (OK) adalah...", a: "500", b: "403", c: "301", d: "200", correct: "d" },
+            { q: "Teknologi web yang memungkinkan pengiriman dan pengambilan data dari server secara asinkron tanpa reload halaman adalah...", a: "SQL Injection", b: "AJAX", c: "FTP", d: "DNS", correct: "b" },
+            { q: "Manakah yang merupakan software Web Server populer untuk menjalankan aplikasi PHP?", a: "MySQL", b: "Apache", c: "Composer", d: "GitBash", correct: "b" }
+        ];
+
+        let sisaWaktu = 60 * 60; // Waktu ujian: 60 menit (dalam detik)
+        let timerInterval;
+
+        // Fungsi Memulai Ujian setelah isi Biodata
+        function mulaiUjian(e) {
+            e.preventDefault();
+            
+            // Ambil input nilai biodata
+            const nama = document.getElementById('nama').value;
+            const kelas = document.getElementById('kelas').value;
+            const nim = document.getElementById('nim').value;
+
+            // Set ke teks header area ujian
+            document.getElementById('txt-nama').innerText = nama;
+            document.getElementById('txt-kelas').innerText = kelas;
+            document.getElementById('txt-nim').innerText = nim;
+
+            // Sembunyikan form pendaftaran, tampilkan area kuis
+            document.getElementById('form-peserta').classList.add('hidden');
+            document.getElementById('area-ujian').classList.remove('hidden');
+
+            // Render 50 soal ke HTML
+            renderSoal();
+
+            // Jalankan Timer
+            mulaiTimer();
+        }
+
+        // Fungsi untuk merender daftar soal ke dalam form kuis
+        function renderSoal() {
+            const kontainer = document.getElementById('kontainer-soal');
+            kontainer.innerHTML = ''; // bersihkan kontainer
+
+            daftarSoal.forEach((item, index) => {
+                const nomor = index + 1;
+                const soalHtml = `
+                    <div class="bg-white p-6 rounded-xl shadow-sm space-y-3">
+                        <p class="font-medium text-gray-900"><span class="text-indigo-600 font-bold">${nomor}.</span> ${item.q}</p>
+                        <div class="grid grid-cols-1 gap-2 pl-5">
+                            <label class="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-50 border border-gray-100 cursor-pointer">
+                                <input type="radio" name="soal-${index}" value="a" required class="text-indigo-600 focus:ring-indigo-500 h-4 w-4">
+                                <span class="text-sm text-gray-700"><span class="font-semibold">A.</span> ${item.a}</span>
+                            </label>
+                            <label class="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-50 border border-gray-100 cursor-pointer">
+                                <input type="radio" name="soal-${index}" value="b" class="text-indigo-600 focus:ring-indigo-500 h-4 w-4">
+                                <span class="text-sm text-gray-700"><span class="font-semibold">B.</span> ${item.b}</span>
+                            </label>
+                            <label class="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-50 border border-gray-100 cursor-pointer">
+                                <input type="radio" name="soal-${index}" value="c" class="text-indigo-600 focus:ring-indigo-500 h-4 w-4">
+                                <span class="text-sm text-gray-700"><span class="font-semibold">C.</span> ${item.c}</span>
+                            </label>
+                            <label class="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-50 border border-gray-100 cursor-pointer">
+                                <input type="radio" name="soal-${index}" value="d" class="text-indigo-600 focus:ring-indigo-500 h-4 w-4">
+                                <span class="text-sm text-gray-700"><span class="font-semibold">D.</span> ${item.d}</span>
+                            </label>
+                        </div>
+                    </div>
+                `;
+                kontainer.insertAdjacentHTML('beforeend', soalHtml);
+            });
+        }
+
+        // Hitung Mundur Waktu Kuis
+        function mulaiTimer() {
+            timerInterval = setInterval(() => {
+                sisaWaktu--;
+                let menit = Math.floor(sisaWaktu / 60);
+                let detik = sisaWaktu % 60;
+
+                // Format tampilan dua digit (00:00)
+                menit = menit < 10 ? '0' + menit : menit;
+                detik = detik < 10 ? '0' + detik : detik;
+
+                document.getElementById('timer').innerText = `${menit}:${detik}`;
+
+                // Jika waktu habis, paksa submit ujian
+                if (sisaWaktu <= 0) {
+                    clearInterval(timerInterval);
+                    alert("Waktu habis! Jawaban Anda akan otomatis dikirimkan.");
+                    document.getElementById('quiz-form').requestSubmit();
+                }
+            }, 1000);
+        }
+
+        // Kalkulasi skor setelah user kumpulkan jawaban
+        function selesaiUjian(e) {
+            if(e) e.preventDefault();
+            clearInterval(timerInterval); // Hentikan timer
+
+            const form = document.getElementById('quiz-form');
+            const formData = new FormData(form);
+            
+            let benar = 0;
+
+            // Cek setiap jawaban dari form data
+            daftarSoal.forEach((soal, index) => {
+                const jawabanUser = formData.get(`soal-${index}`);
+                if (jawabanUser === soal.correct) {
+                    benar++;
+                }
+            });
+
+            // Hitung nilai akhir skala 100. (benar / total_soal) * 100
+            // Karena total soal ada 50, maka 1 soal bernilai 2 poin.
+            const nilaiAkhir = benar * 2;
+
+            // Masukkan data hasil ke DOM halaman akhir
+            document.getElementById('res-nama').innerText = document.getElementById('nama').value;
+            document.getElementById('res-nim').innerText = document.getElementById('nim').value;
+            document.getElementById('res-kelas').innerText = document.getElementById('kelas').value;
+            document.getElementById('res-skor').innerText = nilaiAkhir;
+            document.getElementById('res-detail').innerText = `Jumlah jawaban benar: ${benar} dari 50 soal.`;
+
+            // Sembunyikan area kuis, tampilkan area hasil skor
+            document.getElementById('area-ujian').classList.add('hidden');
+            document.getElementById('area-hasil').classList.remove('hidden');
+
+            // Scroll otomatis ke atas halaman
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
